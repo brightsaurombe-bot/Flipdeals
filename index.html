@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resale AI Agent — Multi-Tenant SaaS Operating System</title>
+  <!-- Tailwind CSS & Lucide Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              900: '#14532d',
+            },
+            dark: {
+              bg: '#0f172a',
+              card: '#1e293b',
+              border: '#334155'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar for dense data views */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- TOP HEADER / MULTI-TENANT BAR -->
+  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+     
+      <!-- Brand & Platform Selector -->
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-2">
+          <div class="bg-emerald-500 text-slate-950 p-2 rounded-lg font-bold">
+            <i data-lucide="cpu" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">RESALE OS</span>
+            <span class="text-xs text-emerald-400 font-mono block -mt-1">MULTI-TENANT v2.4</span>
+          </div>
+        </div>
+
+        <!-- Tenant Selector -->
+        <div class="hidden md:flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 rounded-lg px-3 py-1.5 text-xs">
+          <i data-lucide="building-2" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span class="text-slate-400">Tenant:</span>
+          <select id="tenantSelect" onchange="switchTenant()" class="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer">
+            <option value="t-nz-solo">Kiwi Electronics Ltd (Tenant #1042)</option>
+            <option value="t-melb-partner">Apex Resale VIC (Partner #2091)</option>
+            <option value="t-joburg-hq">Soweto Tech Traders (Partner #3011)</option>
+            <option value="t-uk-enterprise">London ReCommerce Co (Tenant #4005)</option>
+          </select>
+        </div>
+
+        <!-- Market Switcher -->
+        <div class="flex items-center gap-2 bg-emerald-950/40 border border-emerald-800/50 rounded-lg px-3 py-1.5 text-xs">
+          <i data-lucide="globe" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span class="text-emerald-400/80">Active Market:</span>
+          <select id="marketSelect" onchange="switchMarket()" class="bg-transparent text-emerald-300 font-medium focus:outline-none cursor-pointer">
+            <option value="nz">New Zealand (NZD $)</option>
+            <option value="melb">Melbourne, AU (AUD $)</option>
+            <option value="joburg">Johannesburg, ZA (ZAR R)</option>
+            <option value="uk">London, UK (GBP £)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- User Role / Profile Switcher -->
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-blue-400"></i>
+          <span class="text-slate-400 hidden sm:inline">Role:</span>
+          <select id="roleSelect" onchange="switchRole()" class="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer">
+            <option value="Platform Owner">Platform Owner</option>
+            <option value="Market Manager">Market Manager</option>
+            <option value="Partner">Territory Partner</option>
+            <option value="Pro Reseller">Pro Reseller</option>
+          </select>
+        </div>
+
+        <button onclick="toggleModal('metricsModal')" class="p-2 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700" title="Platform Health & Metrics">
+          <i data-lucide="line-chart" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <nav class="bg-slate-900/90 border-b border-slate-800 backdrop-blur sticky top-16 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-1 overflow-x-auto py-2">
+      <button onclick="switchTab('lifecycle')" id="tab-lifecycle" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap bg-emerald-600 text-white">
+        <i data-lucide="workflow" class="w-4 h-4"></i> AI Resale Lifecycle
+      </button>
+      <button onclick="switchTab('market')" id="tab-market" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+        <i data-lucide="map-pin" class="w-4 h-4"></i> Market Engine & Rules
+      </button>
+      <button onclick="switchTab('connectors')" id="tab-connectors" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+        <i data-lucide="plug" class="w-4 h-4"></i> Modular Connectors
+      </button>
+      <button onclick="switchTab('partner')" id="tab-partner" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+        <i data-lucide="users" class="w-4 h-4"></i> Partner & Territory Hub
+      </button>
+      <button onclick="switchTab('intelligence')" id="tab-intelligence" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+        <i data-lucide="brain" class="w-4 h-4"></i> Network Learning Matrix
+      </button>
+      <button onclick="switchTab('commercial')" id="tab-commercial" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+        <i data-lucide="credit-card" class="w-4 h-4"></i> Monetization & Tiers
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- VIEW 1: COMPLETE AI RESALE LIFECYCLE -->
+    <section id="view-lifecycle" class="space-y-6">
+      <!-- Top Overview Banner -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-xl font-bold text-white flex items-center gap-2">
+            AI Operating System — 12-Stage Lifecycle Executer
+          </h1>
+          <p class="text-xs text-slate-400 mt-1">
+            Active Tenant: <span class="text-emerald-400 font-mono" id="lbl-tenant">Kiwi Electronics Ltd</span> |
+            Isolated Data Context: <span class="text-slate-200 font-mono" id="lbl-market-tag">Market NZ-WAIKATO</span>
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="runAutoScan()" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-semibold px-4 py-2 rounded-lg text-sm flex items-center gap-2 transition">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> Run AI Market Scan
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive 12-Step Visual Flowchart -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 overflow-x-auto">
+        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Resale Lifecycle Stepper (12 Stages)</div>
+        <div class="flex items-center min-w-[900px] justify-between relative">
+          <!-- Step items rendered dynamically or inline -->
+          <div class="step-node active cursor-pointer text-center" onclick="setLifecycleStage(1)">
+            <div class="w-8 h-8 rounded-full bg-emerald-600 text-slate-950 font-bold flex items-center justify-center mx-auto text-xs ring-4 ring-emerald-950">1</div>
+            <span class="text-[10px] font-medium text-slate-300 block mt-1">DISCOVER</span>
+          </div>
+          <div class="h-0.5 flex-1 bg-slate-800"></div>
+          <div class="step-node cursor-pointer text-center" onclick="setLifecycleStage(2)">
+            <div class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-bold flex items-center justify-center mx-auto text-xs">2</div>
+            <span class="text-[10px] font-medium text-slate-400 block mt-1">ASSESS</span>
+          </div>
+          <div class="h-0.5 flex-1 bg-slate-800"></div>
+          <div class="step-node cursor-pointer text-center" onclick="setLifecycleStage(3)">
+            <div class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-bold flex items-center justify-center mx-auto text-xs">3</div>
+            <span class="text-[10px] font-medium text-slate-400 block mt-1">VERIFY</span>
+          </div>
+          <div class="h-0.5 flex-1 bg-slate-800"></div>
+          <div class="step-node cursor-pointer text-center" onclick="setLifecycleStage(4)">
+            <div class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-bold flex items-center justify-center mx-auto text-xs">4</div>
+            <span class="text-[10px] font-medium text-slate-400 block mt-1">NEGOTIATE (BUY)</span>
+          </div>
+          <div class="h-0.5 flex-1 bg-slate-800"></div>
+          <div class="step-node cursor-pointer text-center" onclick="setLifecycleStage(5)">
+            <div class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-bold flex items-center justify-center mx-auto text-xs">5</div>
+            <span class="text-[10px] font-medium text-slate-400 block mt-1">BUY</span>
+          </div>
+          <div class="h-0.5 flex-1 bg-slate-800"></div>
+          <div class="step-node cursor-pointer text-center" onclick="setLifecycleStage(6)">
+            <div class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-bold flex items-center justify-center mx-auto text-xs">6</div>
+            <span class="text-[10px] font-medium text-slate-400 block mt-1">INSPECT</span>
+          </div>
+          <div class="h-0.5 flex-1 bg-slate-800"></div>
+          <div class="step-node cursor-pointer text-center" onclick="setLifecycleStage(7)">
+            <div class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-bold flex items-center justify-center mx-auto text-xs">7</div>
+            <span class="text-[10px] font-medium text-slate-400 block mt-1">PREPARE</span>
+          </div>
+          <div class="h-0.5 flex-1 bg-slate-800"></div>
+          <div class="step-node cursor-pointer text-center" onclick="setLifecycleStage(8)">
+            <div class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-bold flex items-center justify-center mx-auto text-xs">8</div>
+            <span class="text-[10px] font-medium text-slate-400 block mt-1">LIST</span>
+          </div>
+          <div class="h-0.5 flex-1 bg-slate-800"></div>
+          <div class="step-node cursor-pointer text-center" onclick="setLifecycleStage(9)">
+            <div class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-bold flex items-center justify-center mx-auto text-xs">9</div>
+            <span class="text-[10px] font-medium text-slate-400 block mt-1">NEGOTIATE (SELL)</span>
+          </div>
+          <div class="h-0.5 flex-1 bg-slate-800"></div>
+          <div class="step-node cursor-pointer text-center" onclick="setLifecycleStage(10)">
+            <div class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-bold flex items-center justify-center mx-auto text-xs">10</div>
+            <span class="text-[10px] font-medium text-slate-400 block mt-1">SELL</span>
+          </div>
+          <div class="h-0.5 flex-1 bg-slate-800"></div>
+          <div class="step-node cursor-pointer text-center" onclick="setLifecycleStage(11)">
+            <div class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-bold flex items-center justify-center mx-auto text-xs">11</div>
+            <span class="text-[10px] font-medium text-slate-400 block mt-1">ANALYSE</span>
+          </div>
+          <div class="h-0.5 flex-1 bg-slate-800"></div>
+          <div class="step-node cursor-pointer text-center" onclick="setLifecycleStage(12)">
+            <div class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-bold flex items-center justify-center mx-auto text-xs">12</div>
+            <span class="text-[10px] font-medium text-slate-400 block mt-1">LEARN</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Stage Detail Workstation (Grid) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+       
+        <!-- Column 1: Active Deal & Sourcing Feed -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-slate-200 text-sm flex items-center gap-2">
+              <i data-lucide="radar" class="w-4 h-4 text-emerald-400"></i> Discovered Opportunities
+            </h2>
+            <span class="text-xs bg-slate-800 text-slate-400 px-2 py-0.5 rounded" id="cnt-opps">4 active</span>
+          </div>
+
+          <div class="space-y-3" id="opportunity-list">
+            <!-- Rendered by JS based on selected market -->
+          </div>
+        </div>
+
+        <!-- Column 2: Stage Executive & AI Agent Assistant -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4 lg:col-span-2">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div>
+              <span class="text-xs font-mono text-emerald-400 uppercase tracking-wider" id="stage-badge">Stage 1: Discover & Assess</span>
+              <h2 class="text-lg font-bold text-white" id="stage-title">Apple iPhone 15 Pro Max 256GB - Natural Titanium</h2>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-400">Expected Net Margin</div>
+              <div class="text-xl font-extrabold text-emerald-400" id="stage-profit-est">+NZ$ 340.00</div>
+            </div>
+          </div>
+
+          <!-- Financial Breakdown Card -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-950 p-3.5 rounded-lg border border-slate-800/80 text-xs">
+            <div>
+              <span class="text-slate-400 block">Asking Price</span>
+              <span class="text-slate-200 font-mono font-bold" id="fin-ask">NZ$ 1,150.00</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block">Target Buy (AI)</span>
+              <span class="text-emerald-400 font-mono font-bold" id="fin-target">NZ$ 980.00</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block">Estimated Market Sell</span>
+              <span class="text-slate-200 font-mono font-bold" id="fin-sell">NZ$ 1,420.00</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block">Est. Time to Sell</span>
+              <span class="text-slate-200 font-mono font-bold" id="fin-days">8.4 Days</span>
+            </div>
+          </div>
+
+          <!-- Stage-Specific Execution Control -->
+          <div id="stage-interactive-panel" class="bg-slate-800/50 border border-slate-700/60 rounded-lg p-4 space-y-3">
+            <!-- Dynamic JS injected controls for active stage -->
+          </div>
+
+          <!-- AI Agent Reasoning Log -->
+          <div class="border border-slate-800 rounded-lg p-3 bg-slate-950/60 space-y-2">
+            <div class="text-xs font-mono text-slate-400 flex items-center justify-between">
+              <span class="flex items-center gap-1.5"><i data-lucide="bot" class="w-3.5 h-3.5 text-emerald-400"></i> AI Agent Log (Market Context Isolated)</span>
+              <span class="text-[10px] text-slate-500">Confidence: 94.2%</span>
+            </div>
+            <p class="text-xs text-slate-300 font-mono leading-relaxed" id="agent-log-text">
+              Evaluating Waikato regional supply. Model iPhone 15 Pro 256GB shows low regional competition. Recommended opening bid of NZ$ 950 based on 14 local transactions.
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- VIEW 2: MARKET ENGINE CONFIGURATION -->
+    <section id="view-market" class="space-y-6 hidden">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold text-white flex items-center gap-2">
+            First-Class Market Entity Configuration
+          </h1>
+          <p class="text-xs text-slate-400 mt-1">
+            Core application parameters adapt dynamically without core code modification per specification §4 & §5.
+          </p>
+        </div>
+        <button onclick="saveMarketSettings()" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-semibold px-4 py-2 rounded-lg text-sm flex items-center gap-2">
+          <i data-lucide="save" class="w-4 h-4"></i> Save Market Config
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+       
+        <!-- Core Geo & Currency Settings -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+          <h2 class="font-bold text-white text-sm flex items-center gap-2 border-b border-slate-800 pb-2">
+            <i data-lucide="map" class="w-4 h-4 text-emerald-400"></i> Geographic & Currency Base
+          </h2>
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block text-slate-400 mb-1">Country Name</label>
+              <input type="text" id="m-country" value="New Zealand" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Region / State</label>
+              <input type="text" id="m-region" value="Waikato" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Primary Hub City</label>
+              <input type="text" id="m-city" value="Waihi / Hamilton" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-slate-400 mb-1">ISO Currency</label>
+                <input type="text" id="m-currency" value="NZD" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+              </div>
+              <div>
+                <label class="block text-slate-400 mb-1">Operating Radius</label>
+                <input type="text" id="m-radius" value="100 km" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Financial & Transport Costs -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+          <h2 class="font-bold text-white text-sm flex items-center gap-2 border-b border-slate-800 pb-2">
+            <i data-lucide="calculator" class="w-4 h-4 text-emerald-400"></i> Market Financial Friction
+          </h2>
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block text-slate-400 mb-1">Default Local Shipping Cost</label>
+              <input type="text" id="m-shipping" value="NZ$ 12.50" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Typical Transport Cost / km</label>
+              <input type="text" id="m-transport" value="NZ$ 0.45" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Marketplace Fee Offset (%)</label>
+              <input type="text" id="m-fees" value="7.5%" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Local Sales Tax / GST Rate</label>
+              <input type="text" id="m-tax" value="15.0%" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+            </div>
+          </div>
+        </div>
+
+        <!-- Local Risk & Regulatory Factors -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+          <h2 class="font-bold text-white text-sm flex items-center gap-2 border-b border-slate-800 pb-2">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i> Local Risk & Regulation
+          </h2>
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block text-slate-400 mb-1">IMEI Blacklist Database Check</label>
+              <select id="m-imei" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+                <option selected>NZ Telecommunications Forum (NZTF)</option>
+                <option>AMTA Blacklist (Australia)</option>
+                <option>GSMA Global Registry</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Secondhand Dealer License Requirement</label>
+              <input type="text" id="m-lic" value="Required (NZ Police Register)" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Risk Multiplier Index</label>
+              <input type="text" id="m-risk" value="1.05 (Low Market Risk)" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- VIEW 3: MODULAR MARKETPLACE CONNECTORS -->
+    <section id="view-connectors" class="space-y-6 hidden">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold text-white flex items-center gap-2">
+            Modular Connector Architecture
+          </h1>
+          <p class="text-xs text-slate-400 mt-1">
+            Independent connectors per market with rate limiting, terms compliance, and API authentication (§7).
+          </p>
+        </div>
+        <button onclick="toggleModal('addConnectorModal')" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-semibold px-4 py-2 rounded-lg text-sm flex items-center gap-2">
+          <i data-lucide="plus" class="w-4 h-4"></i> Add Connector
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="connector-cards">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- VIEW 4: LOCAL PARTNER & TERRITORY HUB -->
+    <section id="view-partner" class="space-y-6 hidden">
+      <!-- Partner Status Banner -->
+      <div class="bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950 border border-slate-800 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-mono text-emerald-400 uppercase tracking-widest">Partner Operations Hub</span>
+          <h1 class="text-xl font-bold text-white mt-0.5" id="partner-hub-title">Melbourne Electronics Partner Territory</h1>
+          <p class="text-xs text-slate-400 mt-1">Exclusive Territory: <span class="text-slate-200 font-semibold" id="partner-territory-desc">Melbourne Metro + 100km Radius (Smartphones & Laptops)</span></p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-right">
+            <span class="text-[10px] text-slate-400 block uppercase">Capital Deployed</span>
+            <span class="text-lg font-bold text-white" id="partner-cap">A$ 3,200.00</span>
+          </div>
+          <div class="text-right border-l border-slate-800 pl-3">
+            <span class="text-[10px] text-slate-400 block uppercase">Est. ROI</span>
+            <span class="text-lg font-bold text-emerald-400" id="partner-roi">31.8%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Partner KPI Grid (§11) -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+          <span class="text-xs text-slate-400 block">Opps Found Today</span>
+          <span class="text-xl font-bold text-white mt-1 block" id="pkpi-opps">18</span>
+          <span class="text-[10px] text-emerald-400">↑ 4 vs yesterday</span>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+          <span class="text-xs text-slate-400 block">High Confidence Deals</span>
+          <span class="text-xl font-bold text-emerald-400 mt-1 block" id="pkpi-deals">6</span>
+          <span class="text-[10px] text-slate-400">Low risk rating</span>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+          <span class="text-xs text-slate-400 block">Capital Required</span>
+          <span class="text-xl font-bold text-slate-200 mt-1 block" id="pkpi-cap">A$ 3,200</span>
+          <span class="text-[10px] text-slate-400">For 6 active deals</span>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+          <span class="text-xs text-slate-400 block">Expected Profit</span>
+          <span class="text-xl font-bold text-emerald-400 mt-1 block" id="pkpi-prof">A$ 1,020</span>
+          <span class="text-[10px] text-emerald-400">Net margin</span>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+          <span class="text-xs text-slate-400 block">Avg Days to Sell</span>
+          <span class="text-xl font-bold text-slate-200 mt-1 block" id="pkpi-days">7.2 Days</span>
+          <span class="text-[10px] text-slate-400">Velocity index</span>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+          <span class="text-xs text-slate-400 block">Territory Overlap Risk</span>
+          <span class="text-xl font-bold text-emerald-400 mt-1 block">0.0%</span>
+          <span class="text-[10px] text-slate-400">Protected zone</span>
+        </div>
+      </div>
+
+      <!-- Territory Assignment & Permissions Panel (§9 & §12) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+          <h2 class="font-bold text-white text-sm flex items-center justify-between border-b border-slate-800 pb-3">
+            <span class="flex items-center gap-2"><i data-lucide="shield" class="w-4 h-4 text-blue-400"></i> Role-Based Permissions Matrix (§12)</span>
+            <span class="text-xs text-slate-400 font-mono" id="current-role-display">Role: Platform Owner</span>
+          </h2>
+          <div class="space-y-2 text-xs">
+            <div class="flex items-center justify-between p-2 bg-slate-950 rounded border border-slate-800">
+              <span class="text-slate-300">Market Data & Intelligence Access</span>
+              <span class="text-emerald-400 font-semibold" id="perm-market">Full Access</span>
+            </div>
+            <div class="flex items-center justify-between p-2 bg-slate-950 rounded border border-slate-800">
+              <span class="text-slate-300">Financial Data & Tenant Margins</span>
+              <span class="text-emerald-400 font-semibold" id="perm-fin">Full Access</span>
+            </div>
+            <div class="flex items-center justify-between p-2 bg-slate-950 rounded border border-slate-800">
+              <span class="text-slate-300">Marketplace Connector Setup</span>
+              <span class="text-emerald-400 font-semibold" id="perm-conn">Read/Write</span>
+            </div>
+            <div class="flex items-center justify-between p-2 bg-slate-950 rounded border border-slate-800">
+              <span class="text-slate-300">Territory Exclusivity Controls</span>
+              <span class="text-emerald-400 font-semibold" id="perm-terr">Admin Only</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+          <h2 class="font-bold text-white text-sm flex items-center justify-between border-b border-slate-800 pb-3">
+            <span class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4 text-emerald-400"></i> Territory Exclusivity Manager (§9)</span>
+            <span class="text-xs text-emerald-400 font-mono">No Conflicts Detected</span>
+          </h2>
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block text-slate-400 mb-1">Assigned Partner Entity</label>
+              <input type="text" value="Apex Resale Victoria Pty Ltd" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200" readonly>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-slate-400 mb-1">Boundary Type</label>
+                <input type="text" value="Radius + Postal Codes" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200" readonly>
+              </div>
+              <div>
+                <label class="block text-slate-400 mb-1">Exclusive Categories</label>
+                <input type="text" value="Smartphones, Laptops, Audio" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200" readonly>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: GLOBAL VS LOCAL INTELLIGENCE MATRIX -->
+    <section id="view-intelligence" class="space-y-6 hidden">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold text-white flex items-center gap-2">
+            Global vs Local Network Intelligence Architecture
+          </h1>
+          <p class="text-xs text-slate-400 mt-1">
+            Separation of generic knowledge from market-specific transaction data (§6 & §14 & §15).
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+       
+        <!-- Global Shared Intelligence Layer -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h2 class="font-bold text-white text-sm flex items-center gap-2">
+              <i data-lucide="globe-2" class="w-4 h-4 text-blue-400"></i> Global Intelligence Layer
+            </h2>
+            <span class="text-xs bg-blue-950 text-blue-400 border border-blue-800/60 px-2 py-0.5 rounded">Shared Across Markets</span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Hardware specs, repair guides, global model definitions, and universal AI negotiation principles.
+          </p>
+          <div class="space-y-2 text-xs">
+            <div class="p-3 bg-slate-950 rounded border border-slate-800 space-y-1">
+              <span class="font-bold text-slate-200">Device Knowledge: iPhone 15 Pro Max</span>
+              <p class="text-slate-400">A17 Pro Chip, 8GB RAM, Titanium Chassis, Common fault: USB-C port lint buildup.</p>
+            </div>
+            <div class="p-3 bg-slate-950 rounded border border-slate-800 space-y-1">
+              <span class="font-bold text-slate-200">Generic Repair Risk Rule</span>
+              <p class="text-slate-400">OLED screen replacement reduces secondary resale value by 18.5% if non-genuine warning is active.</p>
+            </div>
+            <div class="p-3 bg-slate-950 rounded border border-slate-800 space-y-1">
+              <span class="font-bold text-slate-200">Universal Negotiation Tactics</span>
+              <p class="text-slate-400">Anchor 15% below target buy price; highlight cash-on-pickup speed as key incentive.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Local Market Intelligence Layer -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h2 class="font-bold text-emerald-400 text-sm flex items-center gap-2">
+              <i data-lucide="database" class="w-4 h-4 text-emerald-400"></i> Local Market Intelligence Layer
+            </h2>
+            <span class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800/60 px-2 py-0.5 rounded">Market Isolated</span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Local price trends, buyer velocity, local shipping fees, and regional seller behavior.
+          </p>
+          <div class="space-y-2 text-xs">
+            <div class="p-3 bg-slate-950 rounded border border-slate-800 space-y-1">
+              <div class="flex justify-between font-bold text-slate-200">
+                <span>Waikato / NZ Market Insights</span>
+                <span class="text-emerald-400">142 Sales Analyzed</span>
+              </div>
+              <p class="text-slate-400">iPhone 15 Pro Max averages 8.4 days to sell on TradeMe. Peak buyer response hours: 7 PM - 9 PM NZST.</p>
+            </div>
+            <div class="p-3 bg-slate-950 rounded border border-slate-800 space-y-1">
+              <div class="flex justify-between font-bold text-slate-200">
+                <span>Melbourne / AU Market Insights</span>
+                <span class="text-emerald-400">389 Sales Analyzed</span>
+              </div>
+              <p class="text-slate-400">High supply on Facebook Marketplace. Negotiated discounts average 12.4% off initial asking price.</p>
+            </div>
+            <div class="p-3 bg-slate-950 rounded border border-slate-800 space-y-1">
+              <div class="flex justify-between font-bold text-slate-200">
+                <span>Johannesburg / ZA Insights</span>
+                <span class="text-emerald-400">94 Sales Analyzed</span>
+              </div>
+              <p class="text-slate-400">Safety factor requires secure pickup locations (malls/police stations). Selling velocity high for cash transactions.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- VIEW 6: COMMERCIAL TIERS & MONETIZATION -->
+    <section id="view-commercial" class="space-y-6 hidden">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold text-white flex items-center gap-2">
+            Commercial SaaS Pricing & Hybrid Licensing
+          </h1>
+          <p class="text-xs text-slate-400 mt-1">
+            Flexible monetization model supporting individual users to enterprise partners (§16 & §17).
+          </p>
+        </div>
+        <div class="text-xs font-mono bg-slate-800 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-700">
+          Core Success Criterion: Subscription Cost &lt; Incremental Profit (§21)
+        </div>
+      </div>
+
+      <!-- Pricing Tier Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+       
+        <!-- Free Tier -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold text-slate-400 uppercase">Starter Free</span>
+            <div class="text-2xl font-extrabold text-white my-2">NZ$ 0</div>
+            <p class="text-[11px] text-slate-400 mb-4">For individual casual sellers testing the platform.</p>
+            <ul class="text-xs space-y-2 text-slate-300">
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> 5 Searches / mo</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> Basic ROI Calc</li>
+              <li class="flex items-center gap-1.5 text-slate-500"><i data-lucide="x" class="w-3.5 h-3.5"></i> Auto Scanning</li>
+            </ul>
+          </div>
+          <button class="w-full mt-6 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2 rounded">Current Plan</button>
+        </div>
+
+        <!-- Starter Tier -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold text-emerald-400 uppercase">Reseller Starter</span>
+            <div class="text-2xl font-extrabold text-white my-2">NZ$ 29<span class="text-xs text-slate-400 font-normal">/mo</span></div>
+            <p class="text-[11px] text-slate-400 mb-4">Essential toolkit for part-time side resellers.</p>
+            <ul class="text-xs space-y-2 text-slate-300">
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> 100 Searches / mo</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> Seller Questions AI</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> Single Market Access</li>
+            </ul>
+          </div>
+          <button class="w-full mt-6 bg-emerald-600 hover:bg-emerald-500 text-slate-950 text-xs font-bold py-2 rounded">Upgrade</button>
+        </div>
+
+        <!-- Pro Tier -->
+        <div class="bg-slate-900 border-2 border-emerald-500 rounded-xl p-4 flex flex-col justify-between relative shadow-lg shadow-emerald-950/50">
+          <span class="absolute -top-2.5 right-3 bg-emerald-500 text-slate-950 font-extrabold text-[9px] uppercase px-2 py-0.5 rounded-full">Popular</span>
+          <div>
+            <span class="text-xs font-bold text-emerald-400 uppercase">Pro Reseller</span>
+            <div class="text-2xl font-extrabold text-white my-2">NZ$ 79<span class="text-xs text-slate-400 font-normal">/mo</span></div>
+            <p class="text-[11px] text-slate-400 mb-4">Automated scanning & deep valuation engine.</p>
+            <ul class="text-xs space-y-2 text-slate-300">
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> Automated Scanning</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> Advanced Risk Rules</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> Real-time Alerts</li>
+            </ul>
+          </div>
+          <button class="w-full mt-6 bg-emerald-600 hover:bg-emerald-500 text-slate-950 text-xs font-bold py-2 rounded">Select Pro</button>
+        </div>
+
+        <!-- Power Seller Tier -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold text-purple-400 uppercase">Power Seller</span>
+            <div class="text-2xl font-extrabold text-white my-2">NZ$ 199<span class="text-xs text-slate-400 font-normal">/mo</span></div>
+            <p class="text-[11px] text-slate-400 mb-4">High volume portfolio capital optimization.</p>
+            <ul class="text-xs space-y-2 text-slate-300">
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> Multi-Market Access</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> Capital Velocity AI</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> Portfolio Analytics</li>
+            </ul>
+          </div>
+          <button class="w-full mt-6 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2 rounded">Select Power</button>
+        </div>
+
+        <!-- Partner / Licensing Tier -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold text-blue-400 uppercase">Territory Partner</span>
+            <div class="text-xl font-extrabold text-white my-2">Custom / RevShare</div>
+            <p class="text-[11px] text-slate-400 mb-4">Exclusive territory operating rights (§8 & §9).</p>
+            <ul class="text-xs space-y-2 text-slate-300">
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> Territory Exclusivity</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> Multi-User Team Controls</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> Dedicated Market AI</li>
+            </ul>
+          </div>
+          <button onclick="alert('Contacting Partner Operations Team...')" class="w-full mt-6 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2 rounded">Apply Partner</button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: PLATFORM & SAAS METRICS (§20 & §18) -->
+  <div id="metricsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-2xl w-full p-6 space-y-5">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+        <h3 class="font-bold text-white text-base flex items-center gap-2">
+          <i data-lucide="bar-chart-3" class="w-5 h-5 text-emerald-400"></i> Commercial & SaaS Unit Economics (§20)
+        </h3>
+        <button onclick="toggleModal('metricsModal')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div class="bg-slate-950 p-3 rounded border border-slate-800">
+          <span class="text-slate-400 block">MRR</span>
+          <span class="text-lg font-bold text-emerald-400">NZ$ 42,800</span>
+        </div>
+        <div class="bg-slate-950 p-3 rounded border border-slate-800">
+          <span class="text-slate-400 block">ARR</span>
+          <span class="text-lg font-bold text-white">NZ$ 513,600</span>
+        </div>
+        <div class="bg-slate-950 p-3 rounded border border-slate-800">
+          <span class="text-slate-400 block">Active Tenants</span>
+          <span class="text-lg font-bold text-slate-200">148</span>
+        </div>
+        <div class="bg-slate-950 p-3 rounded border border-slate-800">
+          <span class="text-slate-400 block">Gross Margin</span>
+          <span class="text-lg font-bold text-emerald-400">84.2%</span>
+        </div>
+      </div>
+
+      <div class="border border-slate-800 rounded-lg p-3 bg-slate-950/60 text-xs space-y-2">
+        <span class="font-semibold text-slate-300 block">Resale Customer Value Delivered Proof (§21)</span>
+        <div class="flex justify-between text-slate-400">
+          <span>Avg. Pro Sub Cost: <strong class="text-white">NZ$ 79/mo</strong></span>
+          <span>Avg. Incremental Profit Generated: <strong class="text-emerald-400">NZ$ 640/mo</strong></span>
+        </div>
+        <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+          <div class="bg-emerald-500 h-full w-[82%]"></div>
+        </div>
+        <span class="text-[10px] text-slate-500 block">Economic Value Ratio: User earns 8.1x their subscription cost.</span>
+      </div>
+
+      <div class="flex justify-end">
+        <button onclick="toggleModal('metricsModal')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded text-xs">Close Panel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD CONNECTOR -->
+  <div id="addConnectorModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+        <h3 class="font-bold text-white text-base">Register Marketplace Connector</h3>
+        <button onclick="toggleModal('addConnectorModal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Marketplace Name</label>
+          <input type="text" id="new-conn-name" placeholder="e.g., Gumtree Australia" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Target Market</label>
+          <select id="new-conn-market" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+            <option value="nz">New Zealand</option>
+            <option value="melb">Melbourne, AU</option>
+            <option value="joburg">Johannesburg, ZA</option>
+            <option value="uk">London, UK</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Rate Limit (Req/min)</label>
+          <input type="number" id="new-conn-rate" value="60" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="toggleModal('addConnectorModal')" class="bg-slate-800 text-slate-300 px-3 py-1.5 rounded text-xs">Cancel</button>
+        <button onclick="submitNewConnector()" class="bg-emerald-600 text-slate-950 font-bold px-3 py-1.5 rounded text-xs">Save Connector</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC ARCHITECTURE -->
+  <script>
+    // INITIALIZE LUCIDE ICONS
+    lucide.createIcons();
+
+    // SYSTEM STATE STORE (Multi-Tenant & Market Model)
+    const state = {
+      tenant: 't-nz-solo',
+      market: 'nz',
+      role: 'Platform Owner',
+      currentStage: 1,
+      markets: {
+        nz: {
+          name: 'New Zealand Market',
+          country: 'New Zealand',
+          region: 'Waikato',
+          city: 'Waihi / Hamilton',
+          currency: 'NZD',
+          symbol: 'NZ$',
+          radius: '100 km',
+          shipping: 'NZ$ 12.50',
+          transport: 'NZ$ 0.45',
+          fees: '7.5%',
+          tax: '15.0%',
+          imei: 'NZTF Blacklist',
+          license: 'NZ Police Dealer Reg',
+          opportunities: [
+            { id: 101, title: 'iPhone 15 Pro Max 256GB', ask: 1150, target: 980, sell: 1420, days: 8.4, risk: 'Low', source: 'TradeMe NZ' },
+            { id: 102, title: 'MacBook Pro M2 14" 16GB', ask: 1850, target: 1600, sell: 2200, days: 12.1, risk: 'Low', source: 'Facebook NZ' },
+            { id: 103, title: 'Sony WH-1000XM5 Headphones', ask: 320, target: 250, sell: 410, days: 5.0, risk: 'Med', source: 'TradeMe NZ' }
+          ]
+        },
+        melb: {
+          name: 'Melbourne Market',
+          country: 'Australia',
+          region: 'Victoria',
+          city: 'Melbourne Metro',
+          currency: 'AUD',
+          symbol: 'A$',
+          radius: '100 km',
+          shipping: 'A$ 15.00',
+          transport: 'A$ 0.65',
+          fees: '10.0%',
+          tax: '10.0%',
+          imei: 'AMTA Blacklist',
+          license: 'VIC Secondhand License',
+          opportunities: [
+            { id: 201, title: 'Samsung Galaxy S24 Ultra', ask: 1300, target: 1100, sell: 1550, days: 6.5, risk: 'Low', source: 'Gumtree AU' },
+            { id: 202, title: 'iPad Pro 12.9" M2 128GB', ask: 950, target: 800, sell: 1150, days: 9.0, risk: 'Low', source: 'FB Marketplace VIC' }
+          ]
+        },
+        joburg: {
+          name: 'Johannesburg Market',
+          country: 'South Africa',
+          region: 'Gauteng',
+          city: 'Johannesburg',
+          currency: 'ZAR',
+          symbol: 'R',
+          radius: '50 km',
+          shipping: 'R 150.00',
+          transport: 'R 8.50',
+          fees: '5.0%',
+          tax: '15.0%',
+          imei: 'GSMA ZA Registry',
+          license: 'SAPS Secondhand Goods Act',
+          opportunities: [
+            { id: 301, title: 'iPhone 14 Pro 128GB Space Black', ask: 12500, target: 10200, sell: 15000, days: 4.2, risk: 'Med-High', source: 'OLX South Africa' }
+          ]
+        },
+        uk: {
+          name: 'London Market',
+          country: 'United Kingdom',
+          region: 'Greater London',
+          city: 'London',
+          currency: 'GBP',
+          symbol: '£',
+          radius: '45 km',
+          shipping: '£ 6.50',
+          transport: '£ 0.85',
+          fees: '12.0%',
+          tax: '20.0%',
+          imei: 'CheckMend UK',
+          license: 'UK High Street Dealer Act',
+          opportunities: [
+            { id: 401, title: 'Dell XPS 15 9530 i7', ask: 850, target: 700, sell: 1100, days: 11.0, risk: 'Low', source: 'eBay UK' }
+          ]
+        }
+      },
+      connectors: [
+        { id: 'c1', name: 'TradeMe API Connector', market: 'NZ', status: 'Active', rate: '120 req/min', auth: 'OAuth2 Connected' },
+        { id: 'c2', name: 'Gumtree AU Scraper', market: 'AU', status: 'Active', rate: '45 req/min', auth: 'API Token' },
+        { id: 'c3', name: 'OLX ZA Partner Connector', market: 'ZA', status: 'Active', rate: '60 req/min', auth: 'Partner Key' },
+        { id: 'c4', name: 'eBay UK Official API', market: 'UK', status: 'Standby', rate: '300 req/min', auth: 'OAuth2 Active' }
+      ]
+    };
+
+    // TAB NAVIGATION ROUTER
+    function switchTab(tabId) {
+      document.querySelectorAll('section[id^="view-"]').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.nav-tab').forEach(el => {
+        el.classList.remove('bg-emerald-600', 'text-white');
+        el.classList.add('text-slate-400');
+      });
+
+      document.getElementById(`view-${tabId}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-${tabId}`);
+      activeBtn.classList.add('bg-emerald-600', 'text-white');
+      activeBtn.classList.remove('text-slate-400');
+    }
+
+    // TENANT & MARKET SWITCHING LOGIC (§3 & §4)
+    function switchTenant() {
+      const tenantVal = document.getElementById('tenantSelect').value;
+      state.tenant = tenantVal;
+      const tenantNames = {
+        't-nz-solo': 'Kiwi Electronics Ltd (Tenant #1042)',
+        't-melb-partner': 'Apex Resale VIC (Partner #2091)',
+        't-joburg-hq': 'Soweto Tech Traders (Partner #3011)',
+        't-uk-enterprise': 'London ReCommerce Co (Tenant #4005)'
+      };
+      document.getElementById('lbl-tenant').textContent = tenantNames[tenantVal] || tenantVal;
+      renderCurrentMarketData();
+    }
+
+    function switchMarket() {
+      state.market = document.getElementById('marketSelect').value;
+      renderCurrentMarketData();
+    }
+
+    function switchRole() {
+      state.role = document.getElementById('roleSelect').value;
+      document.getElementById('current-role-display').textContent = `Role: ${state.role}`;
+      // Update Permission Indicators
+      const isOwner = state.role === 'Platform Owner';
+      document.getElementById('perm-market').textContent = isOwner ? 'Full Access' : 'Read Only';
+      document.getElementById('perm-fin').textContent = (isOwner || state.role === 'Partner') ? 'Full Access' : 'Restricted';
+    }
+
+    // RENDER DATA BASED ON CURRENT MARKET SELECTION
+    function renderCurrentMarketData() {
+      const m = state.markets[state.market];
+     
+      // Update Market Form Inputs (§5)
+      document.getElementById('m-country').value = m.country;
+      document.getElementById('m-region').value = m.region;
+      document.getElementById('m-city').value = m.city;
+      document.getElementById('m-currency').value = m.currency;
+      document.getElementById('m-radius').value = m.radius;
+      document.getElementById('m-shipping').value = m.shipping;
+      document.getElementById('m-transport').value = m.transport;
+      document.getElementById('m-fees').value = m.fees;
+      document.getElementById('m-tax').value = m.tax;
+      document.getElementById('lbl-market-tag').textContent = `Market: ${m.country.toUpperCase()}-${m.region.toUpperCase()}`;
+
+      // Update Opportunity List
+      const listEl = document.getElementById('opportunity-list');
+      listEl.innerHTML = '';
+      m.opportunities.forEach((opp, idx) => {
+        const item = document.createElement('div');
+        item.className = `p-3 rounded-lg border cursor-pointer transition ${idx === 0 ? 'bg-slate-800 border-emerald-500/80' : 'bg-slate-950 border-slate-800 hover:border-slate-700'}`;
+        item.onclick = () => selectOpportunity(opp);
+        item.innerHTML = `
+          <div class="flex justify-between items-start">
+            <h3 class="font-bold text-xs text-slate-200">${opp.title}</h3>
+            <span class="text-[10px] bg-slate-800 text-emerald-400 px-1.5 py-0.5 rounded font-mono">${opp.source}</span>
+          </div>
+          <div class="flex justify-between items-end mt-2 text-xs">
+            <div>
+              <span class="text-slate-400 block text-[10px]">Ask / Target</span>
+              <span class="font-mono text-slate-300 font-semibold">${m.symbol} ${opp.ask}</span> / <span class="font-mono text-emerald-400 font-bold">${m.symbol} ${opp.target}</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-400 block text-[10px]">Est. Profit</span>
+              <span class="font-mono text-emerald-400 font-bold">+${m.symbol} ${(opp.sell - opp.target).toFixed(0)}</span>
+            </div>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+
+      document.getElementById('cnt-opps').textContent = `${m.opportunities.length} active`;
+     
+      // Select First Opportunity by Default
+      if (m.opportunities.length > 0) {
+        selectOpportunity(m.opportunities[0]);
+      }
+
+      // Update Partner Hub Dynamic Text
+      document.getElementById('partner-hub-title').textContent = `${m.region} ${m.country} Partner Territory`;
+      document.getElementById('partner-territory-desc').textContent = `${m.city} + ${m.radius} Radius Exclusivity`;
+      document.getElementById('pkpi-opps').textContent = m.opportunities.length * 4;
+      document.getElementById('pkpi-cap').textContent = `${m.symbol} ${m.opportunities.reduce((acc, x) => acc + x.target, 0)}`;
+
+      renderConnectors();
+    }
+
+    function selectOpportunity(opp) {
+      const m = state.markets[state.market];
+      document.getElementById('stage-title').textContent = opp.title;
+      document.getElementById('stage-profit-est').textContent = `+${m.symbol} ${(opp.sell - opp.target).toFixed(2)}`;
+      document.getElementById('fin-ask').textContent = `${m.symbol} ${opp.ask.toFixed(2)}`;
+      document.getElementById('fin-target').textContent = `${m.symbol} ${opp.target.toFixed(2)}`;
+      document.getElementById('fin-sell').textContent = `${m.symbol} ${opp.sell.toFixed(2)}`;
+      document.getElementById('fin-days').textContent = `${opp.days} Days`;
+     
+      document.getElementById('agent-log-text').textContent =
+        `Analyzing ${m.region} regional supply for ${opp.title}. Market fee offset estimated at ${m.fees}. Target buy price set to ${m.symbol} ${opp.target} to maintain 25%+ ROI.`;
+    }
+
+    // 12-STAGE LIFECYCLE INTERACTION CONTROLLER (§2)
+    const stageTitles = [
+      "1. DISCOVER — Marketplace Opportunity Scanning",
+      "2. ASSESS — Valuation & ROI AI Engine",
+      "3. VERIFY — IMEI & Hardware Risk Rules",
+      "4. NEGOTIATE (BUY) — AI Seller Dialogue Scripting",
+      "5. BUY — Transaction & Cash Velocity Lock",
+      "6. INSPECT — 24-Point Physical Checklist",
+      "7. PREPARE — Refurbishment & Cleaning Guide",
+      "8. LIST — Multi-Channel AI Listing Generator",
+      "9. NEGOTIATE (SELL) — Buyer Counter-offer Agent",
+      "10. SELL — Payment & Delivery Lock",
+      "11. ANALYSE — Realized Profit vs AI Prediction",
+      "12. LEARN — Market Model Weight Adaptation"
+    ];
+
+    function setLifecycleStage(stageNum) {
+      state.currentStage = stageNum;
+     
+      // Highlight Stepper UI Nodes
+      const nodes = document.querySelectorAll('.step-node');
+      nodes.forEach((n, idx) => {
+        const circle = n.querySelector('div');
+        if (idx + 1 === stageNum) {
+          circle.className = "w-8 h-8 rounded-full bg-emerald-600 text-slate-950 font-bold flex items-center justify-center mx-auto text-xs ring-4 ring-emerald-950";
+        } else {
+          circle.className = "w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-bold flex items-center justify-center mx-auto text-xs";
+        }
+      });
+
+      document.getElementById('stage-badge').textContent = `Stage ${stageNum} of 12`;
+      const panel = document.getElementById('stage-interactive-panel');
+      const m = state.markets[state.market];
+
+      // Inject Interactive Controls based on Stage
+      switch(stageNum) {
+        case 1:
+          panel.innerHTML = `
+            <div class="text-xs space-y-2">
+              <span class="font-bold text-slate-200">Active Stage 1 Execution: Opportunistic Discovery</span>
+              <p class="text-slate-400">Scanning ${m.country} marketplace APIs for mispriced consumer electronics.</p>
+              <button onclick="alert('Running live connector fetch...')" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold px-3 py-1.5 rounded text-xs">Fetch Live Listings</button>
+            </div>
+          `;
+          break;
+        case 4:
+          panel.innerHTML = `
+            <div class="text-xs space-y-2">
+              <span class="font-bold text-slate-200">AI Seller Negotiation Script Generator</span>
+              <div class="p-2 bg-slate-950 rounded border border-slate-800 font-mono text-slate-300">
+                "Hi! Interested in the device. Can pick up cash today in ${m.city} for ${m.symbol} ${document.getElementById('fin-target').textContent.replace(/[^0-9.]/g, '')}. Let me know if that works!"
+              </div>
+              <button onclick="navigator.clipboard.writeText('Hi! Interested in the device...'); alert('Script copied to clipboard!')" class="bg-slate-700 text-slate-200 px-3 py-1.5 rounded text-xs">Copy Negotiation Script</button>
+            </div>
+          `;
+          break;
+        case 8:
+          panel.innerHTML = `
+            <div class="text-xs space-y-2">
+              <span class="font-bold text-slate-200">Stage 8: Optimized Multi-Marketplace Listing Generator</span>
+              <input type="text" value="Mint Condition Apple iPhone 15 Pro Max — Pickup ${m.city}" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200">
+              <button onclick="alert('Listing published to local connector APIs!')" class="bg-emerald-600 text-slate-950 font-bold px-3 py-1.5 rounded">Publish to ${m.country} Channels</button>
+            </div>
+          `;
+          break;
+        default:
+          panel.innerHTML = `
+            <div class="text-xs space-y-2">
+              <span class="font-bold text-slate-200">${stageTitles[stageNum - 1]}</span>
+              <p class="text-slate-400">AI Agents executing configured parameters for ${m.name}. Data context completely isolated to Tenant ID: ${state.tenant}.</p>
+            </div>
+          `;
+      }
+    }
+
+    // CONNECTORS RENDERER (§7)
+    function renderConnectors() {
+      const container = document.getElementById('connector-cards');
+      container.innerHTML = '';
+      state.connectors.forEach(c => {
+        const card = document.createElement('div');
+        card.className = "bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-3";
+        card.innerHTML = `
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-mono bg-blue-950 text-blue-400 border border-blue-800/60 px-2 py-0.5 rounded">${c.market}</span>
+            <span class="text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-800/60 px-2 py-0.5 rounded font-mono">${c.status}</span>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm text-white">${c.name}</h3>
+            <span class="text-xs text-slate-400 block mt-0.5">Rate Limit: ${c.rate}</span>
+          </div>
+          <div class="text-[11px] text-slate-500 font-mono border-t border-slate-800/80 pt-2 flex justify-between">
+            <span>Auth: ${c.auth}</span>
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    function submitNewConnector() {
+      const name = document.getElementById('new-conn-name').value;
+      const mVal = document.getElementById('new-conn-market').value.toUpperCase();
+      const rate = document.getElementById('new-conn-rate').value;
+
+      if (!name) return alert('Enter connector name');
+
+      state.connectors.push({
+        id: `c${Date.now()}`,
+        name: name,
+        market: mVal,
+        status: 'Active',
+        rate: `${rate} req/min`,
+        auth: 'API Key Configured'
+      });
+
+      toggleModal('addConnectorModal');
+      renderConnectors();
+    }
+
+    function saveMarketSettings() {
+      const m = state.markets[state.market];
+      m.country = document.getElementById('m-country').value;
+      m.region = document.getElementById('m-region').value;
+      m.city = document.getElementById('m-city').value;
+      m.currency = document.getElementById('m-currency').value;
+      m.radius = document.getElementById('m-radius').value;
+      alert(`Market Configuration for ${m.name} successfully updated.`);
+    }
+
+    function runAutoScan() {
+      alert(`AI Agent scanning started across connected APIs in ${state.markets[state.market].country}...`);
+    }
+
+    // UTILITY: MODAL TOGGLER
+    function toggleModal(modalId) {
+      const m = document.getElementById(modalId);
+      m.classList.toggle('hidden');
+    }
+
+    // INITIAL SETUP ON LOAD
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCurrentMarketData();
+      setLifecycleStage(1);
+    });
+  </script>
+
+</body>
+</html>
