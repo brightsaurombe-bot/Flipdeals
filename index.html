@@ -397,7 +397,7 @@
             Modular Connector Architecture
           </h1>
           <p class="text-xs text-slate-400 mt-1">
-            Independent connectors per market with rate limiting, terms compliance, and API authentication (§7).
+            Public data sources for pricing, verification and market research. Each card opens the live site — these are public links, not connected API feeds, so check prices on the site itself before trading.
           </p>
         </div>
         <button onclick="toggleModal('addConnectorModal')" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-semibold px-4 py-2 rounded-lg text-sm flex items-center gap-2">
@@ -869,10 +869,40 @@
         }
       },
       connectors: [
-        { id: 'c1', name: 'TradeMe API Connector', market: 'NZ', status: 'Active', rate: '120 req/min', auth: 'OAuth2 Connected' },
-        { id: 'c2', name: 'Gumtree AU Scraper', market: 'AU', status: 'Active', rate: '45 req/min', auth: 'API Token' },
-        { id: 'c3', name: 'OLX ZA Partner Connector', market: 'ZA', status: 'Active', rate: '60 req/min', auth: 'Partner Key' },
-        { id: 'c4', name: 'eBay UK Official API', market: 'UK', status: 'Standby', rate: '300 req/min', auth: 'OAuth2 Active' }
+        // NZ marketplaces — live asking prices and demand
+        { id: 'c1', name: 'Trade Me', market: 'NZ', status: 'Public link', rate: 'Marketplace listings', auth: 'Browse free · account to trade', url: 'https://www.trademe.co.nz/', info: 'NZ second-hand asking prices, sold listings and local demand.' },
+        { id: 'c2', name: 'Facebook Marketplace', market: 'NZ', status: 'Public link', rate: 'Marketplace listings', auth: 'Facebook account', url: 'https://www.facebook.com/marketplace/', info: 'Local Waikato listings, going rates and how fast items move.' },
+        { id: 'c3', name: 'Reebelo NZ', market: 'NZ', status: 'Public link', rate: 'Refurbished prices', auth: 'Browse free', url: 'https://reebelo.co.nz/', info: 'Refurbished phone prices and grades — a resale price ceiling.' },
+        // NZ price comparison — new-price benchmarks
+        { id: 'c4', name: 'PriceSpy NZ', market: 'NZ', status: 'Public link', rate: 'Price comparison', auth: 'Browse free', url: 'https://pricespy.co.nz/', info: 'Cheapest NZ retail price and price history per model.' },
+        { id: 'c5', name: 'PriceMe NZ', market: 'NZ', status: 'Public link', rate: 'Price comparison', auth: 'Browse free', url: 'https://www.priceme.co.nz/', info: 'NZ retail price comparison across major stores.' },
+        // NZ retailers — new and refurbished benchmarks
+        { id: 'c6', name: 'PB Tech', market: 'NZ', status: 'Public link', rate: 'Retail + refurbished', auth: 'Browse free', url: 'https://www.pbtech.co.nz/', info: 'New prices plus GreenMachine certified refurbished stock.' },
+        { id: 'c7', name: 'Noel Leeming', market: 'NZ', status: 'Public link', rate: 'Retail prices', auth: 'Browse free', url: 'https://www.noelleeming.co.nz/', info: 'Mainstream NZ retail pricing for phones, laptops and TVs.' },
+        { id: 'c8', name: 'Harvey Norman NZ', market: 'NZ', status: 'Public link', rate: 'Retail + refurbished', auth: 'Browse free', url: 'https://www.harveynorman.co.nz/', info: 'Retail and refurbished phone pricing with grades.' },
+        { id: 'c9', name: 'JB Hi-Fi NZ', market: 'NZ', status: 'Public link', rate: 'Retail prices', auth: 'Browse free', url: 'https://www.jbhifi.co.nz/', info: 'Phones, audio, gaming and computing retail benchmarks.' },
+        { id: 'c10', name: 'The Warehouse', market: 'NZ', status: 'Public link', rate: 'Retail prices', auth: 'Browse free', url: 'https://www.thewarehouse.co.nz/', info: 'Budget-end new pricing — the floor for resale margins.' },
+        // Manufacturers and carriers
+        { id: 'c11', name: 'Apple NZ', market: 'NZ', status: 'Public link', rate: 'RRP + trade-in', auth: 'Browse free', url: 'https://www.apple.com/nz/', info: 'Official RRP and trade-in values for iPhone, iPad and Mac.' },
+        { id: 'c12', name: 'Samsung NZ', market: 'NZ', status: 'Public link', rate: 'RRP + trade-in', auth: 'Browse free', url: 'https://www.samsung.com/nz/', info: 'Galaxy RRP, trade-in offers and model line-up.' },
+        { id: 'c13', name: 'Spark', market: 'NZ', status: 'Public link', rate: 'Carrier pricing', auth: 'Browse free', url: 'https://www.spark.co.nz/', info: 'Carrier phone pricing and plan-bundle deals.' },
+        { id: 'c14', name: 'One NZ', market: 'NZ', status: 'Public link', rate: 'Carrier + refurbished', auth: 'Browse free', url: 'https://one.nz/', info: 'Carrier pricing and refurbished phone range.' },
+        { id: 'c15', name: '2degrees', market: 'NZ', status: 'Public link', rate: 'Carrier pricing', auth: 'Browse free', url: 'https://www.2degrees.nz/', info: 'Carrier phone pricing and interest-free deals.' },
+        // Verification — check before you buy
+        { id: 'c16', name: 'Apple Check Coverage', market: 'Global', status: 'Public link', rate: 'Serial verification', auth: 'Browse free', url: 'https://checkcoverage.apple.com/', info: 'Verify an Apple serial number, model and warranty status.' },
+        { id: 'c17', name: 'GSMArena', market: 'Global', status: 'Public link', rate: 'Specs database', auth: 'Browse free', url: 'https://www.gsmarena.com/', info: 'Full phone specs, release dates and model variants.' },
+        { id: 'c18', name: 'iFixit', market: 'Global', status: 'Public link', rate: 'Repair guides', auth: 'Browse free', url: 'https://www.ifixit.com/', info: 'Repairability scores, teardown and parts guides.' },
+        // Global marketplaces — import and export benchmarks
+        { id: 'c19', name: 'eBay', market: 'Global', status: 'Public link', rate: 'Sold listings', auth: 'Browse free · account to trade', url: 'https://www.ebay.com/', info: 'Global sold prices — the widest resale benchmark.' },
+        { id: 'c20', name: 'Amazon', market: 'Global', status: 'Public link', rate: 'Retail + used', auth: 'Browse free', url: 'https://www.amazon.com/', info: 'New and used pricing, reviews and demand signals.' },
+        { id: 'c21', name: 'AliExpress', market: 'Global', status: 'Public link', rate: 'Parts + accessories', auth: 'Browse free', url: 'https://www.aliexpress.com/', info: 'Cheap parts, screens, batteries and accessories for repairs.' },
+        { id: 'c22', name: 'Back Market', market: 'Global', status: 'Public link', rate: 'Refurbished prices', auth: 'Browse free', url: 'https://www.backmarket.com/', info: 'International refurbished pricing by grade.' },
+        { id: 'c23', name: 'Swappa', market: 'US', status: 'Public link', rate: 'Used phone prices', auth: 'Browse free', url: 'https://swappa.com/', info: 'Used phone market prices by model and condition.' },
+        { id: 'c24', name: 'Gumtree AU', market: 'AU', status: 'Public link', rate: 'Marketplace listings', auth: 'Browse free', url: 'https://www.gumtree.com.au/', info: 'Australian second-hand prices for cross-Tasman comparison.' },
+        { id: 'c25', name: 'OLX South Africa', market: 'ZA', status: 'Public link', rate: 'Marketplace listings', auth: 'Browse free', url: 'https://www.olx.co.za/', info: 'South African second-hand electronics prices.' },
+        // Money and shipping
+        { id: 'c26', name: 'XE Currency Converter', market: 'Global', status: 'Public link', rate: 'Exchange rates', auth: 'Browse free', url: 'https://www.xe.com/', info: 'Live NZD exchange rates for import cost calculations.' },
+        { id: 'c27', name: 'NZ Post', market: 'NZ', status: 'Public link', rate: 'Shipping rates', auth: 'Browse free', url: 'https://www.nzpost.co.nz/', info: 'Domestic courier pricing for sending sold items.' }
       ]
     };
 
@@ -1078,11 +1108,12 @@
           </div>
           <div>
             <h3 class="font-bold text-sm text-white">${c.name}</h3>
-            <span class="text-xs text-slate-400 block mt-0.5">Rate Limit: ${c.rate}</span>
+            <span class="text-xs text-slate-400 block mt-0.5">${c.rate}</span>
+            ${c.info ? `<p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">${c.info}</p>` : ''}
           </div>
-          <div class="text-[11px] text-slate-500 font-mono border-t border-slate-800/80 pt-2 flex justify-between">
-            <span>Auth: ${c.auth}</span>
-            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <div class="text-[11px] text-slate-500 font-mono border-t border-slate-800/80 pt-2 flex justify-between items-center">
+            <span>Access: ${c.auth}</span>
+            ${c.url ? `<a href="${c.url}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:text-emerald-300 font-semibold">Open site ↗</a>` : '<i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>'}
           </div>
         `;
         container.appendChild(card);
@@ -1103,7 +1134,9 @@
         market: mVal,
         status: 'Active',
         rate: `${rate} req/min`,
-        auth: 'API Key Configured'
+        auth: 'Manual entry',
+        url: '',
+        info: ''
       });
 
       toggleModal('addConnectorModal');
